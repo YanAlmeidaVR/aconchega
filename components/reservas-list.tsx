@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Calendar, CreditCard, Key, CheckCircle, XCircle } from "lucide-react"
+import { Calendar, CreditCard, Key, CheckCircle, XCircle, Users, Coffee } from "lucide-react"
 import type { Reserva } from "@/lib/api"
 
 interface ReservasListProps {
@@ -84,9 +84,31 @@ export function ReservasList({
                       currency: "BRL",
                     }).format(reserva.valorTotal)}
                   </span>
+                  {reserva.valorSugerido != null && Math.abs(reserva.valorSugerido - reserva.valorTotal) >= 0.005 && (
+                    <span className="text-xs text-muted-foreground line-through">
+                      {new Intl.NumberFormat("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      }).format(reserva.valorSugerido)}
+                    </span>
+                  )}
                   <Badge className={statusPagamentoColors[reserva.statusPagamento]} variant="secondary">
                     {reserva.statusPagamento}
                   </Badge>
+                </div>
+                <div className="flex items-center gap-2 text-sm">
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                  <span>
+                    {reserva.quantidadePessoas} {reserva.quantidadePessoas === 1 ? "pessoa" : "pessoas"}
+                  </span>
+                  {reserva.quantidadeVales != null && (
+                    <>
+                      <Coffee className="ml-2 h-4 w-4 text-muted-foreground" />
+                      <span>
+                        {reserva.quantidadeVales} {reserva.quantidadeVales === 1 ? "vale" : "vales"}
+                      </span>
+                    </>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Key className="h-4 w-4 text-muted-foreground" />

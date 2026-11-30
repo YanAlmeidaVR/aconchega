@@ -22,10 +22,10 @@ const MOCK_DATA = {
     { id: 2, cpf: "987.654.321-00", nomeHospede: "Maria Santos", telefone: "(21) 99876-5432" },
   ],
   quartos: [
-    { id: 1, numeroQuarto: 101, tipoQuarto: "SOLTEIRO" as const, precoPorNoite: 150.0, quartoStatus: "DISPONIVEL" as const },
-    { id: 2, numeroQuarto: 102, tipoQuarto: "CASAL" as const, precoPorNoite: 350.0, quartoStatus: "OCUPADO" as const },
-    { id: 3, numeroQuarto: 201, tipoQuarto: "SOLTEIRO" as const, precoPorNoite: 150.0, quartoStatus: "DISPONIVEL" as const },
-    { id: 4, numeroQuarto: 202, tipoQuarto: "TRIPLA" as const, precoPorNoite: 500.0, quartoStatus: "MANUTENÇÃO" as const },
+    { id: 1, numeroQuarto: 101, tipoQuarto: "SOLTEIRO" as const, quartoStatus: "DISPONIVEL" as const },
+    { id: 2, numeroQuarto: 102, tipoQuarto: "CASAL" as const, quartoStatus: "OCUPADO" as const },
+    { id: 3, numeroQuarto: 201, tipoQuarto: "SOLTEIRO" as const, quartoStatus: "DISPONIVEL" as const },
+    { id: 4, numeroQuarto: 202, tipoQuarto: "TRIPLA" as const, quartoStatus: "MANUTENÇÃO" as const },
   ],
   reservas: [
     {
@@ -34,7 +34,10 @@ const MOCK_DATA = {
       numeroQuarto: 102,
       dataCheckIn: "2024-01-15",
       dataCheckOut: "2024-01-20",
-      valorTotal: 1750,
+      quantidadePessoas: 2,
+      valorTotal: 800,
+      valorSugerido: 800,
+      quantidadeVales: 10,
       statusReserva: "ATIVA" as const,
       statusPagamento: "PAGO" as const,
       statusChave: "NAO_DEVOLVIDA" as const,

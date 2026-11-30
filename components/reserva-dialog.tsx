@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { api, type Hospede, type Quarto } from "@/lib/api"
+import { api, type Hospede, type Quarto, type ValorSugerido } from "@/lib/api"
 import { handleApiError, showSuccess, type ErrorDialogState } from "@/lib/error-handler"
 import { ErrorDialog } from "@/components/error-dialog"
 import { DateInput } from "@/components/date-input"
@@ -40,9 +40,12 @@ export function ReservaDialog({ open, onOpenChange, onSuccess, hospedes, quartos
     dataCheckIn: "",
     dataCheckOut: "",
     metodoPagamento: "DINHEIRO" as string,
+    quantidadePessoas: "",
   })
-  const [valorTotal, setValorTotal] = useState(0)
-  
+  const [sugerido, setSugerido] = useState<ValorSugerido | null>(null)
+  const [calculando, setCalculando] = useState(false)
+  const [valorTotal, setValorTotal] = useState("")
+
   // 🎯 Estado do ErrorDialog
   const [errorDialog, setErrorDialog] = useState<ErrorDialogState>({
     open: false,
@@ -53,28 +56,48 @@ export function ReservaDialog({ open, onOpenChange, onSuccess, hospedes, quartos
   // Mostrar TODOS os quartos - a validação de disponibilidade é no backend
   const quartosDisponiveis = quartos
 
-  useEffect(() => {
-    // Calcular valor total quando datas ou quarto mudarem
-    if (formData.numeroQuarto && formData.dataCheckIn && formData.dataCheckOut) {
-      const quarto = quartos.find((q) => q.numeroQuarto === parseInt(formData.numeroQuarto))
-      if (quarto) {
-        const checkIn = new Date(formData.dataCheckIn)
-        const checkOut = new Date(formData.dataCheckOut)
-        const diferencaDias = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24))
-        
-        if (diferencaDias > 0) {
-          setValorTotal(quarto.precoPorNoite * diferencaDias)
-        } else {
-          setValorTotal(0)
-        }
-      }
-    } else {
-      setValorTotal(0)
-    }
-  }, [formData.numeroQuarto, formData.dataCheckIn, formData.dataCheckOut, quartos])
+  const pessoas = parseInt(formData.quantidadePessoas)
+  const podeCalcular =
+    !!formData.dataCheckIn &&
+    !!formData.dataCheckOut &&
+    formData.dataCheckOut > formData.dataCheckIn &&
+    Number.isInteger(pessoas) &&
+    pessoas >= 1
 
   useEffect(() => {
-    // Resetar form quando fechar
+    if (!podeCalcular) {
+      setSugerido(null)
+      setValorTotal("")
+      return
+    }
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      setCalculando(true)
+      try {
+        const resultado = await api.getValorSugerido(
+          formData.dataCheckIn,
+          formData.dataCheckOut,
+          pessoas,
+          controller.signal,
+        )
+        setSugerido(resultado)
+        setValorTotal(resultado.valorSugerido.toFixed(2))
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setSugerido(null)
+          setValorTotal("")
+        }
+      } finally {
+        if (!controller.signal.aborted) setCalculando(false)
+      }
+    }, 300)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [podeCalcular, formData.dataCheckIn, formData.dataCheckOut, pessoas])
+
+  useEffect(() => {
     if (!open) {
       setFormData({
         hospedeId: "",
@@ -82,10 +105,22 @@ export function ReservaDialog({ open, onOpenChange, onSuccess, hospedes, quartos
         dataCheckIn: "",
         dataCheckOut: "",
         metodoPagamento: "DINHEIRO",
+        quantidadePessoas: "",
       })
-      setValorTotal(0)
+      setSugerido(null)
+      setValorTotal("")
     }
   }, [open])
+
+  const formatBRL = (valor: number) =>
+    new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(valor)
+
+  const valorInformado = valorTotal === "" ? null : parseFloat(valorTotal)
+  const valorAlterado =
+    sugerido !== null &&
+    valorInformado !== null &&
+    !Number.isNaN(valorInformado) &&
+    Math.abs(valorInformado - sugerido.valorSugerido) >= 0.005
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -97,6 +132,8 @@ export function ReservaDialog({ open, onOpenChange, onSuccess, hospedes, quartos
         numeroQuarto: parseInt(formData.numeroQuarto),
         dataCheckIn: formData.dataCheckIn,
         dataCheckOut: formData.dataCheckOut,
+        quantidadePessoas: pessoas,
+        valorTotal: valorAlterado && valorInformado !== null ? valorInformado : undefined,
         metodoPagamento: formData.metodoPagamento,
       })
       
@@ -162,8 +199,7 @@ export function ReservaDialog({ open, onOpenChange, onSuccess, hospedes, quartos
                     ) : (
                       quartosDisponiveis.map((quarto) => (
                         <SelectItem key={quarto.id} value={quarto.numeroQuarto.toString()}>
-                          Quarto {quarto.numeroQuarto} - {quarto.tipoQuarto} - R${" "}
-                          {quarto.precoPorNoite.toFixed(2)}/noite
+                          Quarto {quarto.numeroQuarto} - {quarto.tipoQuarto}
                         </SelectItem>
                       ))
                     )}
@@ -195,6 +231,21 @@ export function ReservaDialog({ open, onOpenChange, onSuccess, hospedes, quartos
               </div>
 
               <div className="grid gap-2">
+                <Label htmlFor="quantidadePessoas">Quantidade de pessoas</Label>
+                <Input
+                  id="quantidadePessoas"
+                  type="number"
+                  min={1}
+                  step={1}
+                  inputMode="numeric"
+                  value={formData.quantidadePessoas}
+                  onChange={(e) => setFormData({ ...formData, quantidadePessoas: e.target.value })}
+                  placeholder="2"
+                  required
+                />
+              </div>
+
+              <div className="grid gap-2">
                 <Label htmlFor="metodoPagamento">Método de Pagamento</Label>
                 <Select
                   value={formData.metodoPagamento}
@@ -215,24 +266,45 @@ export function ReservaDialog({ open, onOpenChange, onSuccess, hospedes, quartos
                 </Select>
               </div>
 
-              {valorTotal > 0 && (
-                <div className="rounded-lg border bg-muted p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Valor Total:</span>
-                    <span className="text-2xl font-bold text-primary">
-                      {new Intl.NumberFormat("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      }).format(valorTotal)}
-                    </span>
-                  </div>
-                  {formData.dataCheckIn && formData.dataCheckOut && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {Math.ceil(
-                        (new Date(formData.dataCheckOut).getTime() - new Date(formData.dataCheckIn).getTime()) /
-                          (1000 * 60 * 60 * 24)
-                      )}{" "}
-                      diária(s)
+              {podeCalcular && (
+                <div className="grid gap-3 rounded-lg border bg-muted p-4">
+                  {sugerido ? (
+                    <>
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-muted-foreground">Valor sugerido</span>
+                        <span className="font-medium">{formatBRL(sugerido.valorSugerido)}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-muted-foreground">Vales de café da manhã</span>
+                        <span className="font-medium">{sugerido.quantidadeVales}</span>
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="valorTotal">Valor total (R$)</Label>
+                        <div className="flex items-center gap-3">
+                          <Input
+                            id="valorTotal"
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={valorTotal}
+                            onChange={(e) => setValorTotal(e.target.value)}
+                            required
+                            className="max-w-[160px]"
+                          />
+                          {valorAlterado && (
+                            <span className="text-xs text-muted-foreground">
+                              original <span className="line-through">{formatBRL(sugerido.valorSugerido)}</span>
+                              {valorInformado !== null && valorInformado < sugerido.valorSugerido && (
+                                <> · desconto de {formatBRL(sugerido.valorSugerido - valorInformado)}</>
+                              )}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {calculando ? "Calculando valor sugerido..." : "Não foi possível calcular o valor sugerido."}
                     </p>
                   )}
                 </div>

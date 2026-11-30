@@ -1,4 +1,4 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/aconchega'
+export const API_URL = '/aconchega'
 
 // Tipos que o BACKEND realmente retorna (baseado no JSON real)
 interface HospedeBackend {
@@ -12,7 +12,6 @@ interface QuartoBackend {
   id: number
   numero: number
   tipo: string
-  precoPorNoite: number
   status: string
 }
 
@@ -25,7 +24,10 @@ interface ReservaBackend {
   tipoQuarto: string
   dataCheckIn: string
   dataCheckOut: string
+  quantidadePessoas: number
   valorTotal: number
+  valorSugerido: number | null
+  quantidadeVales: number | null
   statusReserva: string
   statusPagamento: string
   statusChave: string
@@ -44,7 +46,6 @@ export interface Quarto {
   id: number
   numeroQuarto: number
   tipoQuarto: 'SOLTEIRO' | 'CASAL' | 'TRIPLA'
-  precoPorNoite: number
   quartoStatus: 'DISPONIVEL' | 'OCUPADO' | 'MANUTENÇÃO'
 }
 
@@ -54,7 +55,10 @@ export interface Reserva {
   numeroQuarto: number
   dataCheckIn: string
   dataCheckOut: string
+  quantidadePessoas: number
   valorTotal: number
+  valorSugerido: number | null
+  quantidadeVales: number | null
   statusReserva: 'ATIVA' | 'CANCELADA' | 'FINALIZADA'
   statusPagamento: 'PENDENTE' | 'PAGO'
   statusChave: 'NAO_DEVOLVIDA' | 'DEVOLVIDA'
@@ -73,7 +77,6 @@ const convertQuarto = (quarto: QuartoBackend): Quarto => ({
   id: quarto.id,
   numeroQuarto: quarto.numero,
   tipoQuarto: quarto.tipo as Quarto['tipoQuarto'],
-  precoPorNoite: quarto.precoPorNoite,
   quartoStatus: quarto.status as Quarto['quartoStatus'],
 })
 
@@ -84,14 +87,38 @@ const convertReserva = (reserva: ReservaBackend): Reserva => ({
   numeroQuarto: reserva.numeroQuarto,
   dataCheckIn: reserva.dataCheckIn,
   dataCheckOut: reserva.dataCheckOut,
+  quantidadePessoas: reserva.quantidadePessoas,
   valorTotal: reserva.valorTotal,
+  valorSugerido: reserva.valorSugerido,
+  quantidadeVales: reserva.quantidadeVales,
   statusReserva: reserva.statusReserva as 'ATIVA' | 'CANCELADA' | 'FINALIZADA',
   statusPagamento: reserva.statusPagamento as 'PENDENTE' | 'PAGO',
   statusChave: reserva.statusChave as 'NAO_DEVOLVIDA' | 'DEVOLVIDA',
 })
 
+export interface ValorSugerido {
+  valorSugerido: number
+  quantidadeVales: number
+}
+
 // Funções da API
 export const api = {
+  async getValorSugerido(
+    dataCheckIn: string,
+    dataCheckOut: string,
+    quantidadePessoas: number,
+    signal?: AbortSignal,
+  ): Promise<ValorSugerido> {
+    const params = new URLSearchParams({
+      checkIn: dataCheckIn,
+      checkOut: dataCheckOut,
+      quantidadePessoas: String(quantidadePessoas),
+    })
+    const response = await fetch(`${API_URL}/reservas/valor-sugerido?${params}`, { signal })
+    if (!response.ok) throw new Error('Falha ao calcular valor sugerido')
+    return response.json()
+  },
+
   async getHospedes(): Promise<Hospede[]> {
     const response = await fetch(`${API_URL}/hospedes`)
     if (!response.ok) throw new Error('Falha ao buscar hóspedes')
@@ -157,7 +184,6 @@ export const api = {
       body: JSON.stringify({
         numero: quarto.numeroQuarto,
         tipo: quarto.tipoQuarto,
-        precoPorNoite: quarto.precoPorNoite,
       }),
     })
     if (!response.ok) throw new Error('Falha ao criar quarto')
@@ -224,6 +250,8 @@ export const api = {
   numeroQuarto: number
   dataCheckIn: string
   dataCheckOut: string
+  quantidadePessoas: number
+  valorTotal?: number
   metodoPagamento?: string
 }): Promise<Reserva> {
   const response = await fetch(`${API_URL}/reservas`, {
@@ -234,6 +262,8 @@ export const api = {
       numeroQuarto: reserva.numeroQuarto,
       dataCheckIn: reserva.dataCheckIn,
       dataCheckOut: reserva.dataCheckOut,
+      quantidadePessoas: reserva.quantidadePessoas,
+      valorTotal: reserva.valorTotal,
       metodoPagamento: reserva.metodoPagamento || 'DINHEIRO',
     }),
   })

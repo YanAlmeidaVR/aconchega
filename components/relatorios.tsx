@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Calendar, DollarSign, TrendingUp, Loader2 } from "lucide-react"
+import { API_URL } from "@/lib/api"
 
 interface RelatoriosProps {
   taxaOcupacao: number
@@ -31,7 +32,7 @@ export function Relatorios({ taxaOcupacao }: RelatoriosProps) {
     setLoading(true)
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/reservas/receita?inicio=${dataInicio}&fim=${dataFim}`
+        `${API_URL}/reservas/receita?inicio=${dataInicio}&fim=${dataFim}`
       )
       if (!response.ok) throw new Error("Erro ao buscar receita")
       const valor = await response.json()
@@ -147,6 +148,7 @@ export function Relatorios({ taxaOcupacao }: RelatoriosProps) {
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
           <p>• A receita considera apenas reservas com pagamento processado (status: PAGO)</p>
+          <p>• É somado o valor efetivamente cobrado de cada reserva, já com descontos aplicados</p>
           <p>• A taxa de ocupação mostra a porcentagem atual de quartos ocupados</p>
           <p>• Os valores são calculados em tempo real do banco de dados</p>
         </CardContent>

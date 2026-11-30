@@ -33,7 +33,6 @@ export function QuartoDialog({ quarto, open, onOpenChange, onSuccess }: QuartoDi
   const [formData, setFormData] = useState({
     numeroQuarto: "",
     tipoQuarto: "SOLTEIRO" as "SOLTEIRO" | "CASAL" | "TRIPLA",
-    precoPorNoite: "",
     quartoStatus: "DISPONIVEL" as "DISPONIVEL" | "OCUPADO" | "MANUTENÇÃO",
   })
 
@@ -42,14 +41,12 @@ export function QuartoDialog({ quarto, open, onOpenChange, onSuccess }: QuartoDi
       setFormData({
         numeroQuarto: quarto.numeroQuarto.toString(),
         tipoQuarto: quarto.tipoQuarto,
-        precoPorNoite: quarto.precoPorNoite.toString(),
         quartoStatus: quarto.quartoStatus,
       })
     } else {
       setFormData({
         numeroQuarto: "",
         tipoQuarto: "SOLTEIRO",
-        precoPorNoite: "",
         quartoStatus: "DISPONIVEL",
       })
     }
@@ -63,7 +60,6 @@ export function QuartoDialog({ quarto, open, onOpenChange, onSuccess }: QuartoDi
       const data = {
         numeroQuarto: parseInt(formData.numeroQuarto),
         tipoQuarto: formData.tipoQuarto,
-        precoPorNoite: parseFloat(formData.precoPorNoite),
         quartoStatus: formData.quartoStatus,
       }
 
@@ -127,19 +123,6 @@ export function QuartoDialog({ quarto, open, onOpenChange, onSuccess }: QuartoDi
                   <SelectItem value="TRIPLA">Tripla</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="preco">Preço por Noite (R$)</Label>
-              <Input
-                id="preco"
-                type="number"
-                step="0.01"
-                value={formData.precoPorNoite}
-                onChange={(e) => setFormData({ ...formData, precoPorNoite: e.target.value })}
-                placeholder="150.00"
-                required
-                disabled={!!quarto}
-              />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="status">Status</Label>

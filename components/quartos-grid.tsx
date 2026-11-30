@@ -55,13 +55,6 @@ export function QuartosGrid({ quartos, onEdit }: QuartosGridProps) {
               <Badge className={statusColors[quarto.quartoStatus]} variant="secondary">
                 {statusLabels[quarto.quartoStatus]}
               </Badge>
-              <p className="text-2xl font-bold">
-                {new Intl.NumberFormat("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                }).format(quarto.precoPorNoite)}
-                <span className="text-sm font-normal text-muted-foreground">/noite</span>
-              </p>
             </div>
           </CardContent>
         </Card>
